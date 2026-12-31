@@ -1,12 +1,16 @@
 # paperclip-mcp
 
+Drive a team of AI agents from Claude, with one rule per tool so that decisions stay with a human.
+
+[Project page on dm-consulting.tech](https://www.dm-consulting.tech/en/open-source/paperclip-mcp-bridge) · [48-second walkthrough](https://mickadoua.github.io/paperclip-mcp/) · [MIT](LICENSE)
+
+![One rule per tool: requests from Claude go through policy.yaml. allow runs right away, ask waits for you, deny is not exposed](docs/banner.svg)
+
 An MCP bridge to a [Paperclip](https://github.com/paperclipai/paperclip) instance:
 its companies, its issues and whatever awaits a human decision, exposed to a remote
 MCP client (claude.ai, Claude Code, any compatible client).
 
 [![48-second walkthrough](docs/demo.jpg)](https://mickadoua.github.io/paperclip-mcp/)
-
-A 48-second walkthrough is on the [project page](https://mickadoua.github.io/paperclip-mcp/).
 
 ## Why not the official MCP server
 
@@ -78,7 +82,14 @@ only thing that restricts them.
 | `nas` | state of the machine that hosts Paperclip: CPU, load, memory, ZFS pools, disk space, Docker containers; read-only |
 | `dependencies` | what waits on what, across companies: blocked issues, the issues they wait on, who holds each one and who must unblock it; read-only |
 
+In Paperclip, a comment only wakes the assigned agent, and an issue assigned to a
+user wakes nobody. To make an agent act, `issue_update` assigns it, sets the status
+to `todo` and adds a comment saying what to do.
+
 ## Claude Code sessions outside Paperclip
+
+<details>
+<summary>A hook tells the bridge which Claude Code sessions are alive. How to set it up.</summary>
 
 `hooks/qg-ping.py` is a Claude Code hook that tells the bridge a session is alive:
 session id, working folder name, event, tool name, host, entry point. Never the
@@ -104,7 +115,12 @@ service token and add a Service Auth policy for it on the bridge application.
 `QG_TOKEN` must equal the bridge's `SESSIONS_INGEST_TOKEN`; when that variable is
 set, events without it are refused.
 
+</details>
+
 ## Dependencies
+
+<details>
+<summary>What waits on what, across companies. How to read the answer.</summary>
 
 `dependencies` lists, per company, the open issues that are blocked, wait on other
 issues or are assigned to a user, plus the issues they wait on:
@@ -123,7 +139,12 @@ the day it got blocked, or last changed when it is not blocked, `project` the na
 the issue's project with spaces turned into `_` (`-` when it has none). An issue that blocks
 another one is listed even when it is closed, so every `after` has its own line.
 
+</details>
+
 ## Host state
+
+<details>
+<summary>CPU, memory, disks and containers of the machine that hosts Paperclip. What is read, and how.</summary>
 
 `nas` describes the machine the bridge runs on. It never writes and never calls
 Paperclip:
@@ -177,9 +198,7 @@ networks:
     internal: true
 ```
 
-In Paperclip, a comment only wakes the assigned agent, and an issue assigned to a
-user wakes nobody. To make an agent act, `issue_update` assigns it, sets the status
-to `todo` and adds a comment saying what to do.
+</details>
 
 ## Configuration
 
